@@ -4,11 +4,13 @@
 
 ## Схема
 
-После извлечения bucket/key и проверки повторов: AWS S3 (Download) → HTTP Request (GPT Transcribe).
+После извлечения bucket/key и проверки повторов: AWS S3 (Download) → OpenAI (Transcribe a Recording, gpt-4o-transcribe).
+
+Если нужную модель нельзя выбрать в OpenAI node, заменить только узел транскрипции на HTTP Request по запасной инструкции ниже.
 
 Используем модель gpt-4o-transcribe. Название «gpt-transcribe» здесь означает именно этот API model ID. Не использовать whisper-1 по умолчанию.
 
-Встроенная операция OpenAI → Audio → Transcribe a Recording в некоторых версиях n8n привязана к whisper-1. Если в установленной версии есть выбор модели, можно выбрать gpt-4o-transcribe. Универсальный вариант ниже — обычный HTTP Request с явно заданной моделью.
+Сначала использовать встроенный OpenAI node. Если нужной модели нет в списке и её нельзя указать вручную, использовать HTTP Request. Не оставлять whisper-1 вместо требуемой модели.
 
 Документ описывает настройку; узлы в работающий workflow автоматически не добавлены.
 
@@ -43,7 +45,29 @@
 
 Сохранить корректное имя с расширением, например recording.m4a. При отсутствии имени или расширения проверить метаданные скачанного binary до передачи OpenAI.
 
-## 2. HTTP Request — Transcribe Audio
+## 2. OpenAI — Transcribe Audio (основной вариант)
+
+Добавить обычный встроенный узел OpenAI и назвать Transcribe Audio.
+
+| Поле | Значение |
+| --- | --- |
+| Credentials | Твои OpenAI credentials |
+| Resource | Audio |
+| Operation | Transcribe a Recording |
+| Model | gpt-4o-transcribe |
+| Input Data Field Name | data |
+| Language | ru при необходимости; иначе автоопределение |
+
+1. Подключить Download Audio к этому узлу.
+2. Проверить выбор модели. Если интерфейс позволяет собственный model ID, указать gpt-4o-transcribe.
+3. Выполнить узел на короткой записи.
+4. Открыть Output → JSON и проверить поле text.
+
+Если модель недоступна для выбора или ввода в установленной версии узла, перейти к разделу 3. Не подключать OpenAI Chat Model: это другой тип узла. Ошибку доступа API-аккаунта к модели нельзя исправить заменой узла на HTTP Request.
+
+## 3. HTTP Request — Transcribe Audio (запасной вариант)
+
+Использовать только если OpenAI node не позволяет задать gpt-4o-transcribe. Этот узел заменяет OpenAI, а не запускается дополнительно после него.
 
 Добавить HTTP Request и назвать Transcribe Audio.
 
@@ -93,7 +117,7 @@
 }
 ```
 
-## 3. Как посмотреть полученный текст
+## 4. Как посмотреть полученный текст
 
 ### После ручного запуска
 
@@ -106,7 +130,7 @@
 
 Исходное аудио смотреть в Binary узла Download Audio; распознанный текст — в JSON узла Transcribe Audio.
 
-Если включено Include Response Headers and Status, текст окажется внутри body.text. Для инструкции выше эту опцию оставить выключенной.
+Для HTTP Request: если включено Include Response Headers and Status, текст окажется внутри body.text. Эту опцию оставить выключенной. Для OpenAI node проверить фактическую структуру Output; если версия возвращает другую вложенность, выбрать поле с транскрипцией и скорректировать выражение.
 
 ### После автоматического запуска от SNS
 
@@ -133,30 +157,18 @@
 
 При обработке нескольких файлов сохранять соответствие item → исходный bucket/key; не использовать first() для всех записей.
 
-## 4. Если используется встроенный OpenAI node
-
-Только если интерфейс установленной версии позволяет выбрать модель:
-
-- Resource: Audio;
-- Operation: Transcribe a Recording;
-- Model: gpt-4o-transcribe;
-- Input Data Field Name: data;
-- язык: ru при необходимости.
-
-Если поля Model нет, не предполагать, что модель переключилась: использовать HTTP Request выше. Не подключать OpenAI Chat Model — это другой тип узла.
-
 ## 5. Размер и длинные записи
 
 Для стандартной загрузки в transcription API учитывать лимит 25 МБ на файл. Начать с короткого m4a. Часовая запись может требовать сжатия/разбиения до вызова.
 
-AWS S3 Download и HTTP Request не нарезают аудио автоматически. Split Out делит JSON-массивы, а не аудиофайл. Разбиение требует отдельного media processing шага; затем транскрибировать части по порядку и объединять текст.
+AWS S3 Download, OpenAI и HTTP Request не нарезают аудио автоматически. Split Out делит JSON-массивы, а не аудиофайл. Разбиение требует отдельного media processing шага; затем транскрибировать части по порядку и объединять текст.
 
 ## 6. Проверка и ошибки
 
 | Ситуация | Проверка |
 | --- | --- |
 | Нет binary data | Output → Binary у Download Audio; имя поля должно быть data |
-| OpenAI не видит файл | Body parameter file должен иметь тип n8n Binary File |
+| OpenAI не видит файл | OpenAI: Input Data Field Name = data; HTTP Request: file имеет тип n8n Binary File |
 | 401 | OpenAI credentials, API key |
 | 403 / model access error | Доступ API-проекта к gpt-4o-transcribe |
 | Неверный формат | Имя/расширение файла, реальные аудиоданные |
