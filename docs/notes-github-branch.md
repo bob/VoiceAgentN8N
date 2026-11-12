@@ -75,19 +75,19 @@ Chat Messages → System:
 
 ## 4. GitHub — Save Notes Entry
 
-Использовать отдельный приватный репозиторий для записей. Название пока не задано: ниже RECORDS_REPOSITORY.
+Использовать тот же общий приватный RECORDS_REPOSITORY, что и для diary. Однократная подготовка репозитория и credentials описана в [инструкции diary](diary-github-branch.md#1-подготовить-общий-репозиторий-записей).
 
-Если дневник и заметки хранятся в одном приватном репозитории, использовать diary/ и notes/. Если для дневника выбран отдельный репозиторий, notes может иметь собственный приватный репозиторий. В любом случае VoiceAgentN8N содержит инструкции, а не личные записи.
+Оба GitHub-узла используют одинаковые credentials, owner, repository и Git-ветку main. Save Diary Entry сохраняет файлы в diary/, Save Notes Entry — в notes/. VoiceAgentN8N содержит инструкции и workflows, личные записи хранятся в RECORDS_REPOSITORY.
 
 После Format Notes добавить GitHub:
 
 | Поле | Значение |
 | --- | --- |
-| Credentials | GitHub с правом записи в приватный репозиторий записей |
+| Credentials | Общие GitHub credentials для RECORDS_REPOSITORY, те же, что в Save Diary Entry |
 | Resource | File |
 | Operation | Create |
 | Repository Owner | bob |
-| Repository Name | RECORDS_REPOSITORY — заменить реальным именем |
+| Repository Name | RECORDS_REPOSITORY — общее имя для diary и notes, заменить реальным именем |
 | Branch | main, если параметр доступен; иначе проверить default branch |
 | File Content | {{ $json.text }} |
 | Binary Data | Выключено, если опция присутствует |
@@ -131,7 +131,7 @@ Prepare Recording — условное имя узла подготовки ме
 | «Не знаю, куда это сохранить: идея игры» | notes |
 | Неоднозначная запись без совпадения категории | Other → Format Notes |
 
-Для notes и Other проверить один и тот же обработчик и папку notes/. Убедиться, что записи не отбрасываются.
+Для notes и Other проверить один и тот же обработчик и путь RECORDS_REPOSITORY → main → `notes/<recording_id>.md`. Убедиться, что diary сохраняется в diary/ того же репозитория, а записи не отбрасываются.
 
 Text Classifier — вероятностная модель; fallback защищает от отсутствия совпадения, но не исправляет ошибочный выбор diary. Проверять на своих примерах.
 

@@ -11,6 +11,8 @@
 
 Одна транскрипция направляется в одну смысловую ветку. Это инструкция; workflow автоматически не изменяется.
 
+Оба направления сохраняют записи в один приватный RECORDS_REPOSITORY, в Git-ветку main: diary — в директорию diary/, notes и Other — в notes/. Подготовка общего репозитория описана в [инструкции diary](diary-github-branch.md#1-подготовить-общий-репозиторий-записей).
+
 ## 1. Text Classifier — Route Transcript
 
 После Transcribe Audio добавить Text Classifier. Input Prompt:
@@ -44,11 +46,11 @@
 
 ## 3. Подключить выходы
 
-| Выход классификатора | Обработчик |
-| --- | --- |
-| diary | [Format Diary → GitHub](diary-github-branch.md) |
-| notes | [Format Notes → GitHub](notes-github-branch.md) |
-| Other | Тот же Format Notes → GitHub |
+| Выход классификатора | Обработчик | Директория в RECORDS_REPOSITORY |
+| --- | --- | --- |
+| diary | [Format Diary → GitHub](diary-github-branch.md) | diary/ |
+| notes | [Format Notes → GitHub](notes-github-branch.md) | notes/ |
+| Other | Тот же Format Notes → GitHub | notes/ |
 
 Технический выход Other не является третьим направлением: это вход в notes. Подключить notes и Other напрямую к одному Format Notes; Merge с ожиданием обеих веток не нужен.
 

@@ -103,7 +103,7 @@ docker compose ps
 docker compose logs --tail=100 n8n
 ```
 
-Открыть http://localhost:5679 и создать owner account. Добавить OpenAI и GitHub credentials в UI.
+Открыть http://localhost:5679 и создать owner account. Добавить OpenAI и одни общие GitHub credentials для приватного RECORDS_REPOSITORY в UI. Выбрать эти GitHub credentials в обоих узлах сохранения: diary и notes используют один репозиторий и Git-ветку main, с директориями diary/ и notes/. Подготовка репозитория описана в [инструкции diary](diary-github-branch.md#1-подготовить-общий-репозиторий-записей).
 
 Остановка:
 
@@ -163,7 +163,7 @@ Manual Trigger → Edit Fields → Route Transcript.
 
 Edit Fields задаёт text с примером транскрипции и recording_id. Для соответствия выражениям веток назвать узел Prepare Recording или скорректировать ссылки. Подключить к классификатору, минуя транскрипцию.
 
-При тестах GitHub использовать отдельный тестовый репозиторий либо фиксированную папку sandbox/. Не создавать повторные записи по случайным execution ID.
+При тестах GitHub использовать тот же RECORDS_REPOSITORY и Git-ветку main с фиксированными префиксами sandbox/diary/ и sandbox/notes/ в соответствующих узлах. После проверки вернуть префиксы diary/ и notes/. Не создавать повторные записи по случайным execution ID.
 
 ## 3. Подготовить workflows к переносу
 
@@ -304,7 +304,7 @@ UI-изменения на production сами по себе не попадаю
 - новый n8n на 5679, старый на 5678 работает;
 - форма загружает аудио без S3;
 - gpt-4o-transcribe возвращает text;
-- diary сохраняется в diary/, всё остальное в notes/;
+- diary сохраняется в diary/, всё остальное в notes/ одного приватного RECORDS_REPOSITORY, в Git-ветке main;
 - restart контейнера сохраняет workflows/credentials.
 
 На AWS:

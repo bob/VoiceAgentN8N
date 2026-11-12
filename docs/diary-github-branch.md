@@ -9,20 +9,31 @@
 
 Convert to File не требуется: GitHub File Create принимает текстовое содержимое.
 
-Документ описывает настройку. Workflow и репозиторий дневника автоматически не создаются.
+Документ описывает настройку. Workflow и общий репозиторий записей автоматически не создаются.
 
-## 1. Подготовить отдельный репозиторий
+## 1. Подготовить общий репозиторий записей
 
-Создать отдельный приватный репозиторий для записей. Название ещё не задано; далее используется DIARY_REPOSITORY.
+Создать один приватный репозиторий для всех направлений записей. Название ещё не задано; во всех инструкциях используется RECORDS_REPOSITORY. Дневник сохраняется в diary/, заметки — в notes/.
+
+Структура репозитория:
+
+```text
+RECORDS_REPOSITORY/
+├── README.md
+├── diary/
+│   └── <recording_id>.md
+└── notes/
+    └── <recording_id>.md
+```
 
 - Owner: bob.
 - Visibility: Private.
-- Инициализировать README, чтобы существовала ветка main.
-- Документация и workflows остаются в VoiceAgentN8N, личные записи сохраняются только в DIARY_REPOSITORY.
-- Создать GitHub credentials в n8n с доступом к этому репозиторию и правом записи содержимого. При fine-grained token выбрать нужный репозиторий и Contents: Read and write; проверить совместимость с выбранными операциями n8n.
+- Инициализировать README, чтобы существовала Git-ветка main. Оба направления записывают файлы в main; diary и notes — ветки workflow и директории внутри репозитория.
+- Документация и workflows остаются в VoiceAgentN8N, личные записи сохраняются только в RECORDS_REPOSITORY.
+- Создать одни GitHub credentials в n8n и выбрать их в Save Diary Entry и Save Notes Entry. При fine-grained token выбрать общий репозиторий и Contents: Read and write; проверить совместимость с выбранными операциями n8n.
 - Подключение GitHub в ChatGPT не заменяет credentials в n8n.
 
-Фиксировать owner, repository, branch и префикс diary/ в настройках workflow. Модель не должна выбирать репозиторий или произвольный путь.
+В обоих GitHub-узлах зафиксировать одинаковые owner, repository и branch. Префикс пути задать в каждом узле: diary/ для Save Diary Entry и notes/ для Save Notes Entry. Модель не должна выбирать репозиторий или произвольный путь. Директории появятся при сохранении первых файлов; создавать их заранее не требуется.
 
 ## 2. Сохранить идентификатор исходной записи
 
@@ -94,11 +105,11 @@ Convert to File не требуется: GitHub File Create принимает �
 
 | Поле | Значение |
 | --- | --- |
-| Credentials | GitHub credentials для приватного дневника |
+| Credentials | Общие GitHub credentials для RECORDS_REPOSITORY, те же, что в Save Notes Entry |
 | Resource | File |
 | Operation | Create |
 | Repository Owner | bob |
-| Repository Name | DIARY_REPOSITORY — заменить реальным именем |
+| Repository Name | RECORDS_REPOSITORY — общее имя для diary и notes, заменить реальным именем |
 | File Path | Выражение ниже |
 | File Content | {{ $json.text }} |
 | Branch | main, если доступен отдельный параметр |
@@ -127,7 +138,7 @@ Prepare Recording — условное имя существующего узл�
 
 1. Выполнить Save Diary Entry один раз.
 2. Открыть Output → JSON: проверить путь созданного файла и результат commit; имена полей зависят от версии.
-3. Открыть приватный репозиторий → diary/ → файл.
+3. Открыть RECORDS_REPOSITORY → main → diary/ → файл.
 4. Убедиться, что Markdown и кириллица отображаются правильно.
 
 Готовую запись после этого смотреть на GitHub; в n8n она также доступна в Output узла Format Diary.
@@ -164,7 +175,7 @@ Workflow → Executions → запуск → Format Diary → Output → JSON д
 
 ## 8. Критерий готовности
 
-Короткая запись классифицируется как diary, оформляется без потери смысла и сохраняется одним новым Markdown-файлом в отдельный приватный репозиторий. Рабочий VoiceAgent и остальные ветки остаются без переключения.
+Короткая запись классифицируется как diary, оформляется без потери смысла и сохраняется одним новым Markdown-файлом в diary/ общего приватного RECORDS_REPOSITORY, в Git-ветке main. Заметки сохраняются в notes/ того же репозитория. Рабочий VoiceAgent и остальные ветки остаются без переключения.
 
 ## Документация
 
