@@ -6,3 +6,4 @@
 !**/.env.example
 backups/
 credentials*.json
+.DS_Store

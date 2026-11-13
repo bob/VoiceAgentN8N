@@ -1,0 +1,2 @@
+"recording_id","source","input_type","chat_id","message_id","update_id","voice_file_id","voice_size","caption","text","path_prefix","status","category","markdown","file_path","file_url","commit_sha"
+"__schema_template__","telegram","text","example-chat","example-message","example-update","example-file",0,"template","DELETE THIS ROW AFTER IMPORT","sandbox/","ignored","notes","# Template","sandbox/notes/template.md","https://example.invalid","template-sha"

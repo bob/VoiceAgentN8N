@@ -1,0 +1,55 @@
+{
+  "name": "Notify Workflow Error",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e230d1d-718f-496e-ac71-044bcae77ccb",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "TELEGRAM_OWNER_CHAT_ID",
+        "text": "={{ (() => {\n    const data = $('Error Trigger').item.json;\n    const execution = data.execution ?? {};\n    const error = execution.error ?? data.trigger?.error ?? {};\n    const text = [\n        'Ошибка в n8n: ' + (data.workflow?.name ?? '—'),\n        'Узел: ' + (execution.lastNodeExecuted ?? error.node?.name ?? '—'),\n        'Причина: ' + (error.message ?? '—'),\n        'Execution ID: ' + (execution.id ?? '—'),\n        'Ссылка: ' + (execution.url ?? 'недоступна'),\n    ].join('\\n').slice(0, 3500);\n\n    // Экранируем текст ошибки для Parse Mode = HTML.\n    return text\n        .replace(/&/g, '&amp;')\n        .replace(/</g, '&lt;')\n        .replace(/>/g, '&gt;');\n})() }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bfff7198-22b8-4cf0-9932-aafe48d2ec2e",
+      "name": "Notify Owner"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Notify Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

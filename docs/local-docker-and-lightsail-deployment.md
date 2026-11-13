@@ -32,6 +32,8 @@ N8N_VERSION=2.47.4
 N8N_ENCRYPTION_KEY=REPLACE_WITH_RANDOM_SECRET
 ```
 
+Для работы только с локальной формой достаточно этих двух переменных. Для Telegram добавьте в `deploy/local/.env` строку `N8N_WEBHOOK_URL=https://n8n.example.com/`, подставив свой HTTPS-адрес. В Compose по умолчанию используется `http://localhost:5679/`. Реальный домен храните в игнорируемом файле `.env`.
+
 Версия 2.47.4 — зафиксированный пример stable на момент подготовки инструкции; при реализации проверить доступность и использовать одинаковую протестированную версию локально и на сервере. Не использовать latest для повторяемого деплоя.
 
 Сгенерировать ключ командой и вручную вставить вывод в .env:
@@ -53,6 +55,7 @@ openssl rand -hex 32
 !**/.env.example
 backups/
 credentials*.json
+.DS_Store
 ```
 
 Создать deploy/local/compose.yaml:
@@ -70,7 +73,7 @@ services:
       N8N_HOST: localhost
       N8N_PORT: "5678"
       N8N_PROTOCOL: http
-      WEBHOOK_URL: http://localhost:5679/
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5679/}
       N8N_EDITOR_BASE_URL: http://localhost:5679/
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set encryption key}
       N8N_SECURE_COOKIE: "false"
@@ -126,7 +129,7 @@ SNS Trigger → извлечение события → S3 Download → Prepare 
 ### Form Trigger
 
 1. Создать отдельный экспериментальный workflow.
-2. Добавить n8n Form Trigger, назвать Local Audio Upload.
+2. Добавить n8n Form Trigger, назвать Local Audio Upload. В **Authentication** выбрать **n8n User Auth** и включить **Require Workflow Execute Permission**. Если версия узла не поддерживает эту настройку, используйте **Basic Auth** с отдельными credentials.
 3. Добавить поле типа File с именем/Field Name audio.
 4. Выключить multiple files, если опция доступна.
 5. Ограничить выбор подходящими аудиоформатами; для первого теста короткий m4a до 25 МБ.
@@ -168,10 +171,10 @@ Edit Fields задаёт text с примером транскрипции и re
 ## 3. Подготовить workflows к переносу
 
 1. Проверить локально обе ветки и fallback Other → notes.
-2. Сохранить workflow через Download/Export в workflows/ проекта.
-3. Проверить JSON перед коммитом: нет API-ключей, личных транскрипций, pinned data и binary данных.
-4. Credentials не входят в обычный экспорт workflow; их создать на сервере отдельно.
-5. Привязки credentials по ID могут отличаться: после импорта выбрать серверные credentials.
+2. Сохранить исходный экспорт в игнорируемой папке `backups/`. В `workflows/` помещать только очищенные неактивные шаблоны.
+3. Перед коммитом удалить данные запусков, закреплённые данные, бинарные файлы, ключи, привязки credentials, адреса и идентификаторы экземпляра, вебхуков и таблиц. Заменить личные Telegram ID и имя приватного репозитория на обозначения из [инструкции по импорту](telegram-source-plan.md#1-импорт-шаблонов).
+4. Создать credentials на сервере и выбрать их в узлах после импорта.
+5. Проверить маршруты формы и Telegram и заново выбрать обработчик ошибок в настройках основного workflow.
 6. Локальный Form workflow на сервере оставить неопубликованным либо удалить тестовый вход. Production использует SNS/S3.
 7. После импорта проверить также условные имена узлов и recording_id.
 

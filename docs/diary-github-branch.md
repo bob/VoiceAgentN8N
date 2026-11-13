@@ -37,13 +37,53 @@ RECORDS_REPOSITORY/
 
 ## 2. Сохранить идентификатор исходной записи
 
-До классификации подготовить и сохранить стабильный recording_id, например upload_id из загрузки S3. Рекомендуемый формат: буквы, цифры, "_" и "-". Не генерировать его заново при каждом execution.
+recording_id — поле с постоянным идентификатором одной исходной записи. Оно используется в имени Markdown-файла: например, local-test-001 даёт diary/local-test-001.md. При тестовом префиксе из локальной инструкции путь будет sandbox/diary/local-test-001.md. Модель не создаёт этот ID.
+
+### Локально: задать ID вручную
+
+Для первой проверки одного аудио или одной транскрипции достаточно значения local-test-001.
+
+1. Если уже есть узел Prepare Recording из [локальной инструкции](local-docker-and-lightsail-deployment.md#prepare-recording), задать recording_id в нём. Второй узел с таким именем не добавлять.
+2. Если такого узла нет, добавить Edit Fields (Set), назвать его Prepare Recording и поставить между Transcribe Audio и Route Transcript:
+
+   ```text
+   Transcribe Audio → Prepare Recording → Route Transcript → diary → Format Diary → Save Diary Entry
+   ```
+
+3. В Prepare Recording выбрать Mode → Manual Mapping и добавить поле:
+
+   | Поле настройки | Значение |
+   | --- | --- |
+   | Name | recording_id |
+   | Type | String |
+   | Value | local-test-001 |
+   | Режим значения | Fixed, обычный текст без выражения |
+
+4. Сохранить остальные входные поля: включить Include Other Input Fields / выбрать All Input Fields в Include in Output. Если интерфейс показывает Keep Only Set Fields, оставить его выключенным. Это нужно, чтобы не потерять text с транскрипцией.
+5. Нажать Execute step. Если Prepare Recording стоит после транскрипции, в Output → JSON должны быть оба поля:
+
+   ```json
+   {
+     "text": "В дневник: сегодня гуляли с дочкой.",
+     "recording_id": "local-test-001"
+   }
+   ```
+
+Если существующий Prepare Recording стоит перед Transcribe Audio, оставить его там. До транскрипции text ещё не будет; сохранить входной аудиофайл: включить Include Binary Data, если такая опция есть, и проверить Output → Binary.
+
+Для другого аудио или другого тестового текста задать другой ID, например local-test-002. При повторе той же записи оставить прежний ID. Ручное значение подходит для проверки одной записи за раз; автоматический поток должен получать ID исходной записи, как описано ниже.
+
+В GitHub → Save Diary Entry использовать выражения из пункта 5: они берут ID из Prepare Recording, даже если Format Diary возвращает только text. Перед сохранением проверить preview поля File Path: в нём должен быть local-test-001.md с нужным префиксом директории.
+
+### При подключении S3
+
+До классификации подготовить и сохранить стабильный recording_id, например upload_id из загрузки S3. Формат для всех вариантов: буквы, цифры, "_" и "-", без пробелов, "/" и расширения .md. Не генерировать его заново при каждом execution и не использовать execution.id.
 
 Уведомление S3 само по себе не содержит application recording_id: получить его из зарегистрированной загрузки либо извлечь UUID из серверного ключа объекта, если формат ключей это гарантирует.
 
 Сохранять связь recording_id, bucket и key при прохождении транскрипции. Если узел заменяет JSON, восстановить метаданные через корректное item linking или Merge.
 
-Для инструкции ниже предполагается существующий узел Prepare Recording с полем recording_id. Заменить имя на фактическое имя узла. Не использовать execution.id в качестве постоянного ID записи.
+Далее используется узел Prepare Recording с полем recording_id. Если узел подготовки метаданных называется иначе, заменить имя в выражениях на его фактическое имя.
 
 ## 3. Basic LLM Chain — Format Diary
 
@@ -128,7 +168,7 @@ Commit Message:
 {{ 'Add diary entry ' + $('Prepare Recording').item.json.recording_id }}
 ```
 
-Prepare Recording — условное имя существующего узла подготовки метаданных. Выражения требуют корректного item linking. Если ID присутствует непосредственно во входном JSON, можно использовать $json.recording_id.
+Prepare Recording — узел подготовки ID из пункта 2. Выражения требуют корректного item linking. Если ID присутствует непосредственно во входном JSON, можно использовать $json.recording_id.
 
 Не включать слова из личной записи в commit message. Содержимое передавать обычным UTF-8 текстом, без ручного Base64-кодирования. Папку diary/ предварительно создавать не требуется.
 
@@ -179,6 +219,7 @@ Workflow → Executions → запуск → Format Diary → Output → JSON д
 
 ## Документация
 
+- [Edit Fields (Set)](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.set/)
 - [Basic LLM Chain](https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.chainllm/)
 - [GitHub node](https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.github/)
 - [GitHub credentials](https://docs.n8n.io/integrations/builtin/credentials/github/)
